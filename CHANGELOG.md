@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [v4.0.0] - Unreleased
+## [v4.0.0] - 2026-12-30
 
 ### Added
 
