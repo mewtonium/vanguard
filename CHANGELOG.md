@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v3.0.2] - 2026-12-30
+
+### Changed
+
+- Vanguard is now released under the [Vanguard Licence](LICENSE)
+- Updated the readme notice on production use and maintenance
+
+## [v3.0.1] - 2026-11-26
+
+### Changed
+
+- Improved the readme code examples
+
 ## [v3.0.0] - 2026-11-25
 
 A trimmed-down release focused on making rules - built-in and custom - far quicker to write.
