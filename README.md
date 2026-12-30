@@ -1,7 +1,11 @@
 # Vanguard - PHP Attribute-Based Validation Library
 
-> [!CAUTION]
-> This package is intended for demo purposes only and is **<u>not</u>** suitable for production use.
+> [!NOTE]
+> Vanguard was originally built for demo purposes.
+>
+> You're welcome to use it in your own projects, but it's provided as is. If you're planning to use it in production, please test it thoroughly first.
+>
+> I work on it from time to time and pull requests are welcome.
 
 Vanguard is a simple, dependency-free, attribute-based validation library for PHP, providing a clean and easy way to
 validate data using attributes on class properties.
