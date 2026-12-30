@@ -17,7 +17,7 @@ abstract class Rule
     protected mixed $value;
 
     /**
-     * Whether to keep the original value when `prepare()` throws, rather than rethrowing.
+     * Whether to keep the original value or argument when `prepare()` throws.
      */
     protected bool $lenient = false;
 
@@ -49,16 +49,17 @@ abstract class Rule
     {
         $this->field = $field;
 
-        foreach ($this->arguments() as $argument) {
-            $original = $argument->getValue($this);
-            $prepared = $this->tryPrepare($original);
+        $this->prepareArguments();
+        $this->validateArguments();
 
-            if ($prepared !== $original) {
-                $argument->setValue($this, $prepared);
-            }
+        try {
+            $this->value = $this->tryPrepare($value);
+        } catch (\DateException) {
+            // A bad date is invalid input, so fail rather than throw.
+            $this->value = $value;
+
+            return false;
         }
-
-        $this->value = $this->tryPrepare($value);
 
         return $this->passes($this->value);
     }
@@ -112,6 +113,23 @@ abstract class Rule
     }
 
     /**
+     * Prepare the rule's arguments.
+     *
+     * @internal
+     */
+    protected function prepareArguments(): void
+    {
+        foreach ($this->arguments() as $argument) {
+            $original = $argument->getValue($this);
+            $prepared = $this->tryPrepare($original);
+
+            if ($prepared !== $original) {
+                $argument->setValue($this, $prepared);
+            }
+        }
+    }
+
+    /**
      * Formats a value for the failure message.
      */
     protected function formatValueForMessage(mixed $value): string
@@ -144,19 +162,11 @@ abstract class Rule
     }
 
     /**
-     * Prepare a value, keeping the original if a lenient rule can't convert it.
+     * Ensure the rule's arguments are valid, throwing an exception if not.
      */
-    private function tryPrepare(mixed $value): mixed
+    protected function validateArguments(): void
     {
-        try {
-            return $this->prepare($value);
-        } catch (\Exception|\ValueError $e) {
-            if ($this->lenient) {
-                return $value;
-            }
-
-            throw $e;
-        }
+        //
     }
 
     /**
@@ -176,5 +186,21 @@ abstract class Rule
         }
 
         return $arguments;
+    }
+
+    /**
+     * Prepare a value, keeping the original if a lenient rule can't convert it.
+     */
+    private function tryPrepare(mixed $value): mixed
+    {
+        try {
+            return $this->prepare($value);
+        } catch (\Exception|\ValueError $e) {
+            if ($this->lenient) {
+                return $value;
+            }
+
+            throw $e;
+        }
     }
 }

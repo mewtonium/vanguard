@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Mewtonium\Vanguard\Concerns\PreparesDate;
 use Mewtonium\Vanguard\Exceptions\RuleException;
 use Mewtonium\Vanguard\Rules\Between;
+use Mewtonium\Vanguard\Rules\Rule;
 use Mewtonium\Vanguard\Tests\Fixtures\CustomRules\After;
 use Mewtonium\Vanguard\Tests\Fixtures\CustomRules\Equal;
 use Mewtonium\Vanguard\Tests\Fixtures\CustomRules\IsStatus;
@@ -174,3 +176,90 @@ test('a lenient custom rule keeps the value when prepare() throws a ValueError',
     expect($form->errors()->has('valid'))->toBeFalse();
     expect($form->errors()->first('invalid'))->toBe('The invalid field must be a valid status.');
 });
+
+test('a custom date rule fails without calling passes() for a bad date value', function (): void {
+    $rule = new class ('2025-01-01') extends Rule {
+        use PreparesDate;
+
+        public function __construct(
+            protected string|\DateTimeInterface $date,
+            public ?string $message = null,
+        ) {
+            //
+        }
+
+        public function passes(mixed $value): bool
+        {
+            return $value < $this->date;
+        }
+
+        public function message(): string
+        {
+            return "The :field field must be before :date, not {$this->value}.";
+        }
+    };
+
+    expect($rule->check('date', 'abc'))->toBeFalse();
+    expect($rule->error())->toBe('The date field must be before 2025-01-01 00:00:00, not abc.');
+    expect($rule->check('date', '2024-01-01'))->toBeTrue();
+});
+
+test('a custom date rule throws for a bad date argument', function (): void {
+    expect(fn (): bool => (new After('invalid-date'))->check('date', '2025-01-01'))
+        ->toThrow(\DateException::class, "An invalid datetime string was provided: 'invalid-date'");
+});
+
+test('other exceptions from prepare() still stop validation', function (): void {
+    $rule = new class () extends Rule {
+        #[\Override]
+        public function prepare(mixed $value): mixed
+        {
+            throw new \RuntimeException('Unable to prepare.');
+        }
+
+        public function passes(mixed $value): bool
+        {
+            return true;
+        }
+
+        public function message(): string
+        {
+            return '';
+        }
+    };
+
+    expect(fn (): bool => $rule->check('field', 'abc'))->toThrow(\RuntimeException::class, 'Unable to prepare.');
+});
+
+test('a custom rule can validate its arguments after they are prepared', function (mixed $value): void {
+    $rule = new class ('2025-01-01') extends Rule {
+        use PreparesDate;
+
+        public function __construct(
+            protected string|\DateTimeInterface $date,
+            public ?string $message = null,
+        ) {
+            //
+        }
+
+        public function passes(mixed $value): bool
+        {
+            return true;
+        }
+
+        public function message(): string
+        {
+            return '';
+        }
+
+        #[\Override]
+        protected function validateArguments(): void
+        {
+            if ($this->date instanceof \DateTimeInterface) {
+                throw new RuleException('The date is not allowed.');
+            }
+        }
+    };
+
+    expect(fn (): bool => $rule->check('date', $value))->toThrow(RuleException::class, 'The date is not allowed.');
+})->with([[null], ['abc'], ['2025-06-01']]);

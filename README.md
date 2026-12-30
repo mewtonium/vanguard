@@ -37,6 +37,7 @@ final class SignupForm
     - **Comparison and range-based rules** (`Between`, `GreaterOrEqual`, `GreaterThan`, `LessOrEqual`, `LessThan`) also
       validate strings as dates when applicable.
     - `Equal` can check strings as either a date string, or a standard value.
+    - `Optional` skips a field's other rules when it's empty.
     - **Scalar rules** such as `Url`, `Numeric`, `Integer`, `Boolean`, `Alpha`, `AlphaNum` and `Regex`.
 - **Write your own rules** by extending the `Rule` class or using our helpful command to generate one - see [Writing custom rules](#writing-custom-rules).
 - Support for custom error messages on any rule, with placeholders and plurals.
@@ -51,7 +52,7 @@ final class SignupForm
 - [Handling errors](#handling-errors)
 - [Writing custom rules](#writing-custom-rules)
 - [Exceptions](#exceptions)
-- [Upgrading from v2](#upgrading-from-v2)
+- [Upgrading from v3](#upgrading-from-v3)
 
 ## Installation
 
@@ -74,6 +75,7 @@ use Mewtonium\Vanguard\Rules\GreaterOrEqual;
 use Mewtonium\Vanguard\Rules\In;
 use Mewtonium\Vanguard\Rules\MaxLength;
 use Mewtonium\Vanguard\Rules\MinLength;
+use Mewtonium\Vanguard\Rules\Optional;
 use Mewtonium\Vanguard\Rules\Required;
 use Mewtonium\Vanguard\Vanguard;
 
@@ -97,7 +99,7 @@ final class AccountSignupForm
         #[Required, In(['GB', 'FR', 'DE', 'ES', 'IT', 'IE', 'JP', 'ZH'])]
         protected string $country,
 
-        #[Required, GreaterOrEqual('2025-01-01')]
+        #[Optional, GreaterOrEqual('2025-01-01')]
         protected string $date,
     ) {
         //
@@ -148,8 +150,9 @@ if ($form->invalid()) {
 
 ## Available rules
 
-All built-in rules live in the `Mewtonium\Vanguard\Rules` namespace. Every rule also accepts a `message` argument -
-see [Custom messages](#custom-messages).
+All built-in rules live in the `Mewtonium\Vanguard\Rules` namespace. Every rule except `Optional` also accepts a `message` argument - see [Custom messages](#custom-messages).
+
+Most rules fail when the value is `null` or an empty string. To allow a field to allow an empty value, add [`Optional`](#optional).
 
 - [Alpha](#alpha)
 - [AlphaNum](#alphanum)
@@ -166,6 +169,7 @@ see [Custom messages](#custom-messages).
 - [MaxLength](#maxlength)
 - [MinLength](#minlength)
 - [Numeric](#numeric)
+- [Optional](#optional)
 - [Regex](#regex)
 - [Required](#required)
 - [Url](#url)
@@ -202,7 +206,7 @@ protected string $username;
 
 ### `Between`
 
-Validates that the value is between `min` and `max`, inclusive. Works with numbers and [dates](#working-with-dates).
+Validates that the value is between `min` and `max`, inclusive. Works with [numbers](#working-with-numbers) and [dates](#working-with-dates), but both limits must be the same type.
 
 ```php
 <?php
@@ -254,8 +258,7 @@ protected string $email;
 
 ### `Equal`
 
-Validates that the value is identical (`===`) to `to`. If both are [date strings](#working-with-dates), they are
-compared as dates.
+Validates that the value is identical (`===`) to `to`. If both are [date strings](#working-with-dates), they are compared as dates. With `strict: false`, the comparison is loose, so `'30'` matches `30`, but booleans and `null` never match, and dates only match other dates.
 
 ```php
 <?php
@@ -265,6 +268,9 @@ use Mewtonium\Vanguard\Rules\Equal;
 #[Equal(30)]
 protected int $age;
 
+#[Equal(30, strict: false)]
+protected mixed $quantity;
+
 #[Equal('2025-01-01')]
 protected string $date;
 ```
@@ -273,7 +279,7 @@ protected string $date;
 
 ### `GreaterOrEqual`
 
-Validates that the value is greater than or equal to `min`. Works with numbers and [dates](#working-with-dates).
+Validates that the value is greater than or equal to `min`. Works with [numbers](#working-with-numbers) and [dates](#working-with-dates).
 
 ```php
 <?php
@@ -291,7 +297,7 @@ protected string $date;
 
 ### `GreaterThan`
 
-Validates that the value is strictly greater than `min`. Works with numbers and [dates](#working-with-dates).
+Validates that the value is strictly greater than `min`. Works with [numbers](#working-with-numbers) and [dates](#working-with-dates).
 
 ```php
 <?php
@@ -309,7 +315,7 @@ protected string $date;
 
 ### `In`
 
-Validates that the value is one of `values`. The comparison is loose, so `'1'` matches `1`.
+Validates that the value is one of `values`. The comparison is loose, so `'1'` matches `1`, but booleans and `null` only match themselves. With `strict: true`, the value must be identical (`===`).
 
 ```php
 <?php
@@ -318,6 +324,9 @@ use Mewtonium\Vanguard\Rules\In;
 
 #[In(['GB', 'FR', 'DE'])]
 protected string $country;
+
+#[In([1, 2, 3], strict: true)]
+protected mixed $priority;
 ```
 
 ---
@@ -343,7 +352,7 @@ protected mixed $quantity;
 
 ### `LessOrEqual`
 
-Validates that the value is less than or equal to `max`. Works with numbers and [dates](#working-with-dates).
+Validates that the value is less than or equal to `max`. Works with [numbers](#working-with-numbers) and [dates](#working-with-dates).
 
 ```php
 <?php
@@ -361,7 +370,7 @@ protected string $date;
 
 ### `LessThan`
 
-Validates that the value is strictly less than `max`. Works with numbers and [dates](#working-with-dates).
+Validates that the value is strictly less than `max`. Works with [numbers](#working-with-numbers) and [dates](#working-with-dates).
 
 ```php
 <?php
@@ -432,6 +441,24 @@ protected mixed $price;
 
 ---
 
+### `Optional`
+
+Skips the property's other rules when the value is `null` or an empty string. Otherwise, they run as normal. It can go before or after the other rules.
+
+```php
+<?php
+
+use Mewtonium\Vanguard\Rules\Email;
+use Mewtonium\Vanguard\Rules\Optional;
+
+#[Optional, Email]
+protected ?string $email;
+```
+
+Uninitialised properties count as `null`. Whitespace, `0`, `false` and empty arrays don't count as empty. Using `Optional` and `Required` on the same property throws a `RuleException`.
+
+---
+
 ### `Regex`
 
 Validates that the value is a string matching the given regular expression `pattern`.
@@ -467,7 +494,7 @@ protected string $name;
 
 ### `Url`
 
-Validates that the value is a string holding a valid URL using `FILTER_VALIDATE_URL`.
+Validates that the value is a string holding a valid URL using `FILTER_VALIDATE_URL`. Only `http` and `https` URLs are allowed by default. Pass `schemes` to replace that list.
 
 ```php
 <?php
@@ -476,13 +503,16 @@ use Mewtonium\Vanguard\Rules\Url;
 
 #[Url]
 protected string $website;
+
+#[Url(schemes: ['ftp', 'sftp'])]
+protected string $server;
 ```
 
 ---
 
 ### Default messages
 
-Each rule uses this message when you don't pass your own `message`:
+Each rule uses this message when you don't pass your own `message`. `Optional` is the exception here, it doesn't need one.
 
 | Rule             | Default message                                                                                                                                        |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -505,11 +535,17 @@ Each rule uses this message when you don't pass your own `message`:
 | `Required`       | The :field field is required.                                                                                                                          |
 | `Url`            | The :field field must be a valid URL.                                                                                                                  |
 
+## Working with numbers
+
+When the limits of `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual` or `Between` are numbers, the value must be an integer, a float or a numeric string such as `'50'`. Anything else, including `null`, booleans and dates, sets a validation error.
+
+Write the limits themselves as numbers. A string limit is always treated as a date, so `#[LessThan('10')]` throws a `\DateException`.
+
+`Equal` only matches numeric strings with numbers if you pass `strict: false`.
+
 ## Working with dates
 
-The comparison rules (`Equal`, `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual` and `Between`) work with
-dates as well as numbers. Before comparing, date strings in any of these formats become `DateTimeImmutable` objects,
-both in the rule's arguments and in the value:
+The comparison rules (`Equal`, `GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual` and `Between`) work with dates as well as numbers. Before comparing, date strings in any of these formats become `DateTimeImmutable` objects, both in the rule's arguments and in the value:
 
 | Format        | Example               | Notes                       |
 |---------------|-----------------------|-----------------------------|
@@ -529,13 +565,12 @@ protected string $startsOn;
 protected string $appointment;
 ```
 
-Rules differ in how they handle strings that aren't dates:
+Rules differ in how they handle values that aren't dates:
 
-- **`GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual` and `Between` are strict.** Any other string, whether
-  an argument or the value, throws a `\DateException` instead of recording a validation error. If the value comes
-  from user input, catch `\DateException` around `validate()`.
-- **`Equal` is lenient.** Strings that aren't dates are compared as plain strings, so `#[Equal('active')]` works as
-  expected.
+- **`GreaterThan`, `GreaterOrEqual`, `LessThan`, `LessOrEqual` and `Between`** record a validation error if their limits are dates and the value isn't a valid date. This includes `null` and numbers.
+- **`Equal` is lenient.** Strings that aren't dates are compared as plain strings, so `#[Equal('active')]` works as expected.
+
+An invalid date in the rule itself, e.g. `#[LessThan('2025-02-31')]`, throws a `\DateException`, except in `Equal`.
 
 Dates in failure messages are formatted as `Y-m-d H:i:s`.
 
@@ -605,7 +640,7 @@ or without a `|` inside, are left as they are.
 
 ## Handling errors
 
-After `validate()`, use `invalid()` to see whether anything failed, and `errors()` to get the `ErrorBag`:
+After `validate()`, use `invalid()` to see whether anything failed, and `errors()` to get the `ErrorBag`. Calling either before `validate()` throws a `\LogicException`.
 
 ```php
 <?php
@@ -750,13 +785,31 @@ public function message(): string
 }
 ```
 
+### Validating arguments
+
+Override `validateArguments()` to check that your rule has been set up correctly. It runs before the value is checked, so a mistake in the rule always throws, whatever the value is:
+
+```php
+<?php
+
+use Mewtonium\Vanguard\Exceptions\RuleException;
+
+#[\Override]
+protected function validateArguments(): void
+{
+    if ($this->factor === 0) {
+        throw new RuleException('The [MultipleOf] rule must have a factor other than 0.');
+    }
+}
+```
+
+If your rule also [prepares values](#preparing-values), its arguments have already been prepared at this point.
+
 ### Preparing values
 
-Override `prepare()` to change a value before `passes()` checks it. It runs on the property's value and on each of
-the rule's arguments (except `$message`), so you're always comparing like with like.
+Override `prepare()` to change a value before `passes()` checks it. It runs on the property's value and on each of the rule's arguments (except `$message`), so you're always comparing like with like.
 
-For dates, use the `Mewtonium\Vanguard\Concerns\PreparesDate` trait. It applies the same
-[strict date conversion](#working-with-dates) as the built-in comparison rules:
+For dates, use the `Mewtonium\Vanguard\Concerns\PreparesDate` trait. It applies the same [date conversion](#working-with-dates) as the built-in comparison rules:
 
 ```php
 <?php
@@ -798,11 +851,14 @@ protected string $startsAt;
 
 #### Lenient preparation
 
-When `prepare()` can't convert a value, it should throw an exception. By default, that exception stops validation.
-Set `$lenient` to `true` on your rule and the original value is kept instead.
+When `prepare()` can't convert a value, it should throw an exception. By default:
 
-For example, `PreparesDate` throws a `DateException` for a string that isn't a valid date. `Equal` is lenient (as it can
-also check equality for other data types), so it keeps the string as-is:
+- A `\DateException` for the property's value records a validation error, without calling `passes()`.
+- Any other exception, or a `\DateException` for one of the rule's arguments, stops validation.
+
+Set `$lenient` to `true` on your rule and the original value is kept instead, then passed to `passes()`.
+
+For example, `PreparesDate` throws a `\DateException` for a string that isn't a valid date. `Equal` is lenient (as it can also check equality for other data types), so it keeps the string as-is:
 
 ```php
 <?php
@@ -847,8 +903,7 @@ protected function formatValueForMessage(mixed $value): string
 
 ## Exceptions
 
-These exceptions mean a rule was set up or used incorrectly, or, for `\DateException`, given a value it can't convert.
-They are thrown from `validate()` and are never recorded as validation errors.
+These exceptions mean Vanguard was set up or used incorrectly. They are never recorded as validation errors. All are thrown from `validate()`, except `\LogicException`.
 
 <table>
     <thead>
@@ -859,11 +914,14 @@ They are thrown from `validate()` and are never recorded as validation errors.
     </thead>
     <tbody>
         <tr>
-            <td rowspan="4"><code>Mewtonium\Vanguard\Exceptions\RuleException</code></td>
+            <td rowspan="7"><code>Mewtonium\Vanguard\Exceptions\RuleException</code></td>
             <td>A custom rule has the same short class name as a built-in rule</td>
         </tr>
         <tr>
             <td><code>Between</code> is given a <code>min</code> greater than its <code>max</code></td>
+        </tr>
+        <tr>
+            <td><code>Between</code> is given a number and a date as its limits</td>
         </tr>
         <tr>
             <td><code>In</code> is given an empty <code>values</code> array</td>
@@ -872,17 +930,27 @@ They are thrown from `validate()` and are never recorded as validation errors.
             <td><code>Regex</code> is given an invalid pattern</td>
         </tr>
         <tr>
+            <td><code>Url</code> is given an empty <code>schemes</code> array</td>
+        </tr>
+        <tr>
+            <td>A property has both <code>Optional</code> and <code>Required</code></td>
+        </tr>
+        <tr>
             <td><code>\DateException</code></td>
-            <td>A strict date rule is given a string that isn't a date, as an argument or as the value</td>
+            <td>A date rule that isn't lenient is given an argument that's a string but not a valid date</td>
+        </tr>
+        <tr>
+            <td><code>\LogicException</code></td>
+            <td><code>errors()</code> or <code>invalid()</code> is called before <code>validate()</code></td>
         </tr>
     </tbody>
 </table>
 
-## Upgrading from v2
+## Upgrading from v3
 
-v3 is a breaking release that removes most of the boilerplate from writing rules. See the
-[upgrade guide in the changelog](CHANGELOG.md#upgrading-from-v2) for step-by-step instructions and a before/after
-example.
+v4 fixes several validation bugs, so some values that used to pass or throw now record a validation error. See the [upgrade guide in the changelog](CHANGELOG.md#upgrading-from-v3) for what to check.
+
+Coming from v2? Follow the [v2 upgrade guide](CHANGELOG.md#upgrading-from-v2) first.
 
 ## Changelog
 
