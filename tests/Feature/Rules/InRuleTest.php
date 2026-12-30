@@ -62,3 +62,24 @@ test('an exception is thrown if no values are provided to validate against', fun
             'The [In] rule must have at least one value to check against.',
         );
 });
+
+test('values are compared loosely by default', function (mixed $value, array $values, bool $passes): void {
+    expect((new In($values))->check('field', $value))->toBe($passes);
+})->with([
+    'numeric string matches integer' => ['1', [1], true],
+    'integer matches numeric string' => [1, ['1'], true],
+    'true matches true' => [true, [true], true],
+    'false matches false' => [false, [true, false], true],
+    'null matches null' => [null, [null], true],
+    'true does not match a string' => [true, ['GB', 'FR'], false],
+    'true does not match 1' => [true, [1], false],
+    'false does not match 0' => [false, [0, ''], false],
+    'string does not match true' => ['GB', [true], false],
+    'null does not match 0 or an empty string' => [null, [0, '', false], false],
+    'empty string does not match null' => ['', [null], false],
+]);
+
+test('values must be identical when strict is true', function (): void {
+    expect((new In([1, 2], strict: true))->check('field', 1))->toBeTrue();
+    expect((new In([1, 2], strict: true))->check('field', '1'))->toBeFalse();
+});

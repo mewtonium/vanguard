@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace Mewtonium\Vanguard\Rules;
 
-use Mewtonium\Vanguard\Concerns\PreparesDate;
-
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
-final class LessThan extends Rule
+final class LessThan extends ComparisonRule
 {
-    use PreparesDate;
-
     public function __construct(
         protected int|float|string|\DateTimeInterface $max,
         public ?string $message = null,

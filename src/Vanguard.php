@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Mewtonium\Vanguard;
 
 use Mewtonium\Vanguard\Exceptions\RuleException;
+use Mewtonium\Vanguard\Rules\Optional;
+use Mewtonium\Vanguard\Rules\Required;
 use Mewtonium\Vanguard\Rules\Rule;
 
 trait Vanguard
@@ -39,9 +41,23 @@ trait Vanguard
                 ? $property->getValue($this)
                 : null;
 
-            foreach ($attributes as $attribute) {
-                $this->guardAgainstReservedRuleName($attribute->getName());
+            $names = array_map(fn (\ReflectionAttribute $attribute): string => $attribute->getName(), $attributes);
 
+            foreach ($names as $name) {
+                $this->guardAgainstReservedRuleName($name);
+            }
+
+            if (in_array(Optional::class, $names)) {
+                if (in_array(Required::class, $names)) {
+                    throw new RuleException("The [{$property->getName()}] property can't be both [Optional] and [Required].");
+                }
+
+                if (Optional::skips($value)) {
+                    continue;
+                }
+            }
+
+            foreach ($attributes as $attribute) {
                 /** @var Rule */
                 $rule = $attribute->newInstance();
 
@@ -57,19 +73,23 @@ trait Vanguard
     }
 
     /**
-     * Fetches the validation error bag.
-     */
-    public function errors(): ErrorBag
-    {
-        return $this->errors;
-    }
-
-    /**
      * Indicates if validation failed or not.
+     *
+     * @throws \LogicException if `validate()` hasn't been called first
      */
     public function invalid(): bool
     {
-        return $this->errors->count() > 0;
+        return $this->errors()->count() > 0;
+    }
+
+    /**
+     * Fetches the validation error bag.
+     *
+     * @throws \LogicException if `validate()` hasn't been called first
+     */
+    public function errors(): ErrorBag
+    {
+        return $this->errors ?? throw new \LogicException('Call validate() before checking for errors.');
     }
 
     /**

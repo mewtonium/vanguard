@@ -8,8 +8,8 @@ namespace Mewtonium\Vanguard\Rules;
 final class Boolean extends Rule
 {
     public function __construct(
-        protected bool $strict = false,
         public ?string $message = null,
+        protected bool $strict = false,
     ) {
         //
     }

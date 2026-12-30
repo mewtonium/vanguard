@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v4.0.0] - Unreleased
+
+### Added
+
+- An `Optional` rule, which skips a property's other rules when it's `null` or an empty string
+- A `strict` option on `In`
+- A `strict` option on `Equal`, which is `true` by default. Pass `strict: false` to match `'10'` with `10`
+- A `schemes` option on `Url`
+- `Rule::validateArguments()` to check a rule's arguments before the value is validated
+
+### Changed
+
+- `Url` only allows `http` and `https` by default
+- A bad date value records a validation error instead of throwing a `\DateException`, including in custom rules. An
+  invalid date in the rule itself still throws
+- `Between` throws a `RuleException` if one limit is a number and the other is a date
+- Calling `errors()` or `invalid()` before `validate()` throws a `\LogicException` with a clear message
+
+### Fixed
+
+- `Between`, `GreaterThan`, `GreaterOrEqual`, `LessThan` and `LessOrEqual`:
+    - Numeric strings such as `'50'` are compared as numbers instead of throwing
+    - `null`, booleans and arrays no longer pass
+    - Comparing a number with a date records a validation error instead of raising a PHP notice
+- `In` no longer matches booleans or `null` with other values, e.g. `true` with `'GB'`
+
+### Upgrading from v3
+
+1. Add `Optional` to any property that may be left empty. `null` now always fails the comparison rules listed above.
+2. If you catch `\DateException` around `validate()` to handle bad input, check `invalid()` instead.
+3. If you validate URLs with other schemes, list every scheme you allow, e.g. `#[Url(schemes: ['https', 'ftp'])]`.
+4. If you use `In` with booleans or `null`, make sure the values you list have the same type as the value you're
+   checking.
+5. Rename any custom rule called `Optional`, as it's now a built-in rule.
+
 ## [v3.0.2] - 2026-12-30
 
 ### Changed

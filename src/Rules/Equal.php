@@ -16,17 +16,24 @@ final class Equal extends Rule
     public function __construct(
         protected float|int|string|\DateTimeInterface $to,
         public ?string $message = null,
+        protected bool $strict = true,
     ) {
         //
     }
 
     public function passes(mixed $value): bool
     {
-        if ($value instanceof \DateTimeInterface && $this->to instanceof \DateTimeInterface) {
-            return $value == $this->to;
+        if ($value instanceof \DateTimeInterface || $this->to instanceof \DateTimeInterface) {
+            return $value instanceof \DateTimeInterface
+                && $this->to instanceof \DateTimeInterface
+                && $value == $this->to;
         }
 
-        return $value === $this->to;
+        if ($this->strict || is_bool($value) || $value === null) {
+            return $value === $this->to;
+        }
+
+        return $value == $this->to;
     }
 
     public function message(): string
