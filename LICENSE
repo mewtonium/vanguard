@@ -1,0 +1,42 @@
+Vanguard Licence
+Copyright (c) 2025-2026 Mark Wilkinson. All rights reserved.
+
+This licence applies to Vanguard version 3.0.2 and later.
+
+1. What you may do
+You may, free of charge:
+- install and use Vanguard, unmodified, in personal and commercial projects;
+- make the copies needed to do that, including for development, testing,
+  backup and deployment;
+- include Vanguard, unmodified and with this licence, in an application you
+  supply to others, who may then use it as part of that application;
+- extend its classes and interfaces in your own code, and use any code its
+  command-line tool generates, without restriction.
+
+Automated packaging or optimisation as part of a build is not a modification.
+
+2. What you may not do
+Without the author's prior written permission, you may not:
+- modify Vanguard, except to prepare a contribution under section 3;
+- publish, redistribute, sublicense or sell Vanguard on its own, or as the
+  main part of another library or product;
+- publish or distribute a modified version of it;
+- present it as your own work, or remove or alter this licence.
+
+3. Contributions
+You may fork and modify Vanguard solely to prepare and submit a pull request to
+the official repository. By submitting one, you confirm you have the right to
+do so, and grant the author a perpetual, irrevocable, worldwide, royalty-free
+right to use, modify, distribute and relicense your contribution.
+
+4. Termination
+If you breach this licence, it ends automatically. If it is your first breach
+and you put it right within 30 days of being notified, it is reinstated.
+
+5. No warranty
+Vanguard is provided "as is", without warranty of any kind. To the extent
+permitted by law, the author is not liable for any claim, damages or other
+liability arising from it or its use.
+
+6. Governing law
+This licence is governed by the laws of England and Wales.

@@ -883,3 +883,7 @@ example.
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+Vanguard is proprietary software, free to use under the terms of the [Vanguard Licence](LICENSE).
